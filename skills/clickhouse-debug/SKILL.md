@@ -15,7 +15,7 @@ description: >-
 license: Apache-2.0
 metadata:
   author: Ye Yuan
-  version: "0.8.0"
+  version: "0.9.0"
 ---
 
 # ClickHouse cluster & query debugging
