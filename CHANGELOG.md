@@ -6,7 +6,9 @@ minor = new capability/reference/script, major = breaking behavior or layout cha
 
 ## [Unreleased]
 
-_Nothing yet. Add user-visible changes here; a maintainer will cut the next release._
+- Full preflight reports authenticated channels, target ambiguity, per-host version coverage and exact release matches. Verified channels remain usable when evidence is incomplete.
+- Pasted codes and alerts route to first probes for memory, replication, query latency and ingestion. Prometheus accepts fixed UTC windows and returns timestamped samples.
+- Synthetic replays exercise confirmed and unresolved investigations in all four families. The judge checks cited measurements against recorded probes and scores each outcome separately.
 
 ## [0.8.0] - 2026-09-03
 

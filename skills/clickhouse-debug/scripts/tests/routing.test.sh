@@ -15,12 +15,12 @@ tsv_specialists="$(tail -n +2 "$TSV" | cut -f3 | sort -u)"
 assert_eq "routing.tsv specialists == SKILL.md table specialists" \
   "$table_specialists" "$tsv_specialists"
 
-# Schema guard: every row carries all 5 columns, docs_path last.
-assert_eq "header is the 5-column schema" \
-  "pattern	primary_reference	specialist	note	docs_path" "$(head -1 "$TSV")"
+# Schema guard: every row carries all 6 columns, including aliases.
+assert_eq "header is the 6-column schema" \
+  "pattern	primary_reference	specialist	note	docs_path	aliases" "$(head -1 "$TSV")"
 
-bad_width="$(awk -F'\t' 'NF != 5 { print NR": "NF" fields" }' "$TSV")"
-assert_eq "every row has exactly 5 tab-separated fields" "" "$bad_width"
+bad_width="$(awk -F'\t' 'NF != 6 { print NR": "NF" fields" }' "$TSV")"
+assert_eq "every row has exactly 6 tab-separated fields" "" "$bad_width"
 
 # docs_path is either an absolute docs-MCP path or an explicit "-" meaning the
 # docs have no usable page for this symptom (source-confirm only). An empty cell

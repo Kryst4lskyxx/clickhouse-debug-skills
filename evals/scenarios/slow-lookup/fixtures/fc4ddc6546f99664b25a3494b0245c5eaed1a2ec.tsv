@@ -1,0 +1,9 @@
+explain
+Expression
+  ReadFromMergeTree (analytics.events_next)
+  Indexes:
+    PrimaryKey
+      Keys: tenant_id
+      Condition: (tenant_id in [42, 42])
+      Parts: 1/20
+      Granules: 3/2200

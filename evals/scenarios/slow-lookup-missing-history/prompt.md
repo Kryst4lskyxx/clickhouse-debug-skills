@@ -1,0 +1,1 @@
+On 2026-07-15 the same tenant lookup on ch-07 slowed down after 10:10 UTC. Query fingerprint 417, the tenant, selected columns, and input table size stayed the same. Compare 10:00–10:10 with 10:10–10:20 UTC. What changed?

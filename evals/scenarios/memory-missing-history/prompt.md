@@ -1,0 +1,1 @@
+At 14:32 UTC on 2026-06-20, monitoring for ch-07 (64 GiB, UTC) reported memory pressure. The operator cannot tell whether a client query failed or the server restarted. The process is serving again. What caused the alert?

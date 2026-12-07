@@ -34,4 +34,15 @@ err="$(bash "$ROUTE" ZZZ_NO_SUCH_THING 2>&1)"; rc=$?
 assert_rc "unknown term exits 0" 0 "$rc"
 assert_contains "unknown term suggests overview" "$err" "altinity-expert-clickhouse-overview"
 
+for sample in 'Code: 241' '241' 'Code: 241 DB::Exception during SELECT'; do
+  out="$(bash "$ROUTE" "$sample")"
+  assert_contains "numeric error has priority" "$out" "altinity-expert-clickhouse-memory"
+  assert_not_contains "query word does not mask exception" "$out" "clickhouse-reporting"
+done
+for sample in 'OOMKilled' 'ON CLUSTER DDL hangs' 'slow queries' 'ingestion lag' 'merge backlog'; do
+  out="$(bash "$ROUTE" "$sample" 2>&1)"
+  assert_contains "pasted alert routes: $sample" "$out" 'first check:'
+done
+out="$(bash "$ROUTE" 'request 241 took 10s' 2>&1)"
+assert_not_contains "unlabelled number is not an error code" "$out" 'clickhouse-memory'
 finish "route.test.sh"

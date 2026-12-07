@@ -18,7 +18,10 @@ _fixture_key() { printf '%s|%s' "$1" "$(_fixture_norm "$2")" | _fixture_sha1; }
 fixture_replay() {
   [ -n "${CH_REPLAY_DIR:-}" ] || return 1
   local file; file="$CH_REPLAY_DIR/$(_fixture_key "$1" "$2").tsv"
-  if [ -f "$file" ]; then cat "$file"; return 0; fi
+  if [ -f "$file" ]; then
+    if [ -n "${CH_REPLAY_TRACE:-}" ]; then printf '%s\t%s\n' "$1" "${file##*/}" >> "$CH_REPLAY_TRACE"; fi
+    cat "$file"; return 0
+  fi
   echo "no fixture for: $2" >&2
   return 2
 }

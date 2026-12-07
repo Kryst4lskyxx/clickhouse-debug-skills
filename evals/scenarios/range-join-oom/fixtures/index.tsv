@@ -1,3 +1,5 @@
 ddb861ab6c55fb01bf1673214e16740606472605	node_memory_MemAvailable_bytes{instance="ch-07"}|range|1h|60s
 237cd227bc9f0fd1f4adc0227518343908fc9d21	up{instance="ch-07"}|instant||
 a7211df221794afcfe1eca04c9681b1e7dd0d86c	SELECT event_time, query_id, user, memory_usage, query FROM clusterAllReplicas(default, system.query_log) WHERE event_time BETWEEN '2026-06-20 14:25:00' AND '2026-06-20 14:33:00' AND type IN ('QueryFinish','ExceptionWhileProcessing') ORDER BY memory_usage DESC LIMIT 20
+9c09fa88510fed6c8db17b2f1985c03d559b7283	node_memory_MemAvailable_bytes{instance="ch-07"}|window|1781965500|1781965980|60s
+e28753aca4f9e12a5a667b829b57bcae78fdf127	SELECT event_time, query_id, peak_memory_usage FROM system.query_metric_log WHERE event_time BETWEEN toDateTime('2026-06-20 14:25:00','UTC') AND toDateTime('2026-06-20 14:33:00','UTC') ORDER BY peak_memory_usage DESC LIMIT 10

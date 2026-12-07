@@ -32,11 +32,18 @@ The work is read-only by construction. You never mutate the cluster. The one way
 a *read* can still hurt a production node is by consuming too much memory/CPU —
 so resource safety below is not optional.
 
-## Companion skills (install these first)
+## First response
+
+1. Identify the incident target from the alert or the optional context companion. Record the symptom, UTC window and affected node, workload or shard. An ambiguous target blocks live probes.
+2. Run **full preflight before incident probes**. Report the target, authenticated SQL and scoped Prometheus availability, observed/expected hosts, and the affected build. Follow the setup below. A degraded preflight permits investigation using the verified evidence channels.
+3. Pass the pasted alert to `scripts/route.sh`. For memory/restarts, Keeper/replication, slow queries and ingestion/merges, use [first probes by incident family](references/incident-branches.md). Choose a probe whose result would distinguish the leading causes.
+4. Report a **confirmed diagnosis** when incident evidence places the mechanism on the affected host in the window and the matched build explains it. Otherwise report an **unresolved diagnosis** with the smallest missing observation that would decide it.
+
+## Companion skills
 
 This skill owns the *diagnosis* — what's wrong, why, and where in the matched
 source. It leans on three companion suites for everything *around* that diagnosis.
-Install all three before a real investigation:
+These companions provide additional depth when installed:
 
 ```bash
 npx skills add clickhouse/agent-skills                                 # Fix canon (best-practices)
@@ -109,29 +116,11 @@ skill list:
 
 ### Detecting the companions and MCPs
 
-**Do this explicitly, up front.** Inspect your own available-skills list for
-`clickhouse-best-practices`,
-`altinity-expert-clickhouse-overview`, `altinity-profiler-clickhouse`, and any skill
-matching `*-clickhouse-context` (the org-private companion — its name varies per org,
-so match the pattern rather than a literal name), **and your tool list** for the two
-documentation MCPs above. **State which are present and which are missing** before
-you start drilling. This is the reliable detection path — you already have your skill
-and tool lists in context, whereas a filesystem scan can't see how each agent installs
-skills (`preflight.sh` only prints a reminder to do this check). For any missing
-suite, say what depth you lose: no `clickhouse-best-practices` → fixes are uncited
-general guidance; no `altinity-expert-clickhouse-*` → `system.*` drilling is limited
-to this skill's own references; no `altinity-profiler-clickhouse` → no pre-built
-cluster schema map in the Frame stage; no `*-clickhouse-context` companion →
-cluster/pod/app facts and prior incidents must be gathered from the operator instead
-of resolved from an application index; no `clickhouse-docs` MCP → no settings
-defaults / version history / `system.*` column reference, so fall back to `WebFetch`
-on `clickhouse.com/docs` and **mark every semantic you can't source-confirm as an
-assumption**; no `context7` → driver-side and K8s-operator explanations stay labelled
-hypotheses. Proceed either way, but on the record.
+As part of preflight, check the available skills for `clickhouse-best-practices`, the Altinity specialists and profiler, and an optional `*-clickhouse-context` companion. Check the tool list for the docs MCPs. Summarize availability in the setup line and name limitations that affect this incident. The bundled references and capped probes work independently. Consult official docs if a docs MCP is missing and label semantics that the matched source cannot confirm.
 
 ## Before you touch anything: gather inputs
 
-You need these to start. If any are missing, **ask the user — don't guess**:
+Establish target identity before making any live request. Record the following in preflight, including unavailable inputs. Ask when target identity is ambiguous or a missing input would distinguish the remaining causes.
 
 1. **The problem.** A symptom, alert, error code, node/pod name, or "this is
    slow". The more concrete the better.
@@ -145,12 +134,8 @@ You need these to start. If any are missing, **ask the user — don't guess**:
    client often can't resolve its own hostname.
 4. **Deployment type: bare metal or Kubernetes.** This changes which metrics
    exist and what the failure modes look like (a node "down" vs a pod
-   crash-looping). If the user hasn't said, **ask** — it's a one-word answer
-   that redirects half the playbook.
-5. **Source matches the cluster version.** `./preflight.sh` checks this for you
-   (source `VERSION_STRING` vs live `SELECT version()`) and prints `PASS` or a
-   `WARN: source X vs live Y` — read its output rather than checking by hand. If
-   they diverge, say so; line numbers and behaviors may differ.
+   crash-looping). Resolve it from inventory or the alert when possible. Record it as unknown if the available evidence does not establish it.
+5. **Affected build.** Compare the complete release tag or verified deployment commit with the affected node. Use `CH_BUILD_REVISION` for a known deployed commit, especially on a fork. An endpoint behind a proxy may respond from a different node. For a past incident, establish which build was deployed then.
 
 If an internal ClickHouse-context companion (e.g. `orgname-clickhouse-context`) is
 present, resolve items 2–3 — and any fork/source specifics for item 5 — from its
@@ -227,7 +212,7 @@ CH_MAX_BYTES=$((500*1000*1000*1000)) CH_MAX_TIME=60 ./chq.sh "SELECT ..."
 Every cap is overridable this way: `CH_MAX_MEM`, `CH_MAX_TIME`, `CH_MAX_ROWS`,
 `CH_MAX_BYTES`, `CH_MAX_EST_TIME`, `CH_MAX_RESULT_ROWS`, `CH_MAX_THREADS`. When a
 cap trips, `chq.sh` prints a one-line stderr hint naming the exact knob to raise
-(e.g. `hit max_rows_to_read (CH_MAX_ROWS=...)`) — follow it rather than guessing.
+(e.g. `hit max_rows_to_read (CH_MAX_ROWS=...)`). For code 241, read the exception's query, user or total scope before attributing it to the probe's memory limit.
 
 **Fan-out multiplies the scan — the single biggest recurring friction on a large
 fleet.** A `clusterAllReplicas(...)` query reads from every node, so rows/bytes
@@ -272,31 +257,35 @@ the scripts fail with `set CH_URL...`. Write the config to a file once and
 `source` it at the start of every call:
 
 ```bash
+# From the installed skill, keep config beside the helpers.
 cd <skill-dir>/scripts
+umask 077
 cat > .chenv <<'EOF'
-export PROM='https://prometheus.example.com'          # from the user
+export CH_SRC='<absolute-path-to-the-matching-ClickHouse-checkout>'
+export PROM='https://prometheus.example.com'
+export PROM_SELECTOR='cluster="example-clickhouse"'   # scoped labels, without braces
+export CH_CLUSTER='example_cluster'                  # intended system.clusters topology
+# Optional: PROM_CHECK_AT in UTC for a historical target, CH_BUILD_REVISION for forks
 export CH_URL='http://chnode.example.com:8123'         # from the user
 export CH_USER='readonly_user'; export CH_PASS='...'   # read-only creds
 EOF
 chmod 600 .chenv     # it holds a password; .chenv is gitignored
 ```
 
-Then prefix each later call with `source ./.chenv`:
+Source this file in each shell from the scripts directory. CH_SRC points preflight at the matching checkout.
 
 ```bash
-source ./.chenv && ./chq.sh "SELECT version()"
-source ./.chenv && ./promq.sh 'up{cluster="..."}'
+source ./.chenv && "./preflight.sh"
+# After full preflight:
+source ./.chenv && "./promq.sh" 'up{cluster="example-clickhouse"}'
 ```
 
 (Or inline the vars on the one call: `CH_URL=... CH_USER=... ./chq.sh "..."`.)
 
-- `./preflight.sh` — **run this first.** Confirms you're in a CH source tree,
-  that `CH_URL`/Prometheus answer, that the source version matches the live server
-  (the version-match step, automated), and the cluster topology (node count for
-  fan-out cap-sizing). Ends with a `STATUS: READY` / `STATUS: BLOCKED:` line. All
-  its cluster reads go through `chq.sh`, so the caps apply.
+- `./preflight.sh` — **run this first** from the matching checkout (or set `CH_SRC`). READY permits normal triage. DEGRADED permits work on verified channels with explicit coverage. BLOCKED means the target needs disambiguation or no channel is usable. A version-string match is a release check. Confirm provenance for custom builds. Resolve companion availability from your skill and tool lists as part of full preflight.
 - `./promq.sh 'PROMQL'` — instant query, sorted desc.
 - `./promq.sh 'PROMQL' range 6h 300s` — range, per-series avg/max.
+- `./promq.sh 'PROMQL' window START END 60s` — timestamped UTC samples for a fixed incident window. Use UTC RFC 3339 seconds or Unix seconds. Use `at TIME` for a historical instant. Legacy relative ranges summarize averages/maxima and cannot establish event order.
 - `./chq.sh "SELECT ..."` — capped read-only SQL (TSV-with-names).
 - `./route.sh <error-code|keyword>` — which reference + altinity specialist + docs
   page to use (executable form of the routing table; backed by
@@ -379,7 +368,7 @@ consumer-offset gauge vs `part_log` rows-written diverged 2–6×), don't averag
 them and don't pick the convenient one. Resolve to ground truth, in order:
 
 1. **`part_log` rows actually written** (or `query_log.written_rows`) — the rows
-   that truly landed. This wins every disagreement.
+   that truly landed. Use this for landed rows on an attributable destination. For other units such as source messages, bytes, or end-to-end latency, identify and reconcile the corresponding measurements.
 2. **An internal `system.*` counter / `ProfileEvent`** — second, but verify the
    name exists *and* covers your path (the Kafka background-insert counters badly
    undercount; see query-state).
@@ -451,6 +440,7 @@ from any error code the user pastes instead of reciting it.
 | `ACCESS_DENIED` / `AUTHENTICATION_FAILED` / grants after upgrade | `altinity-expert-clickhouse-grants` |
 | Scans larger than expected / ORDER BY / skip-index effectiveness | `altinity-expert-clickhouse-index-analysis` |
 | Slow `INSERT` / high part-creation rate / batch sizing | `altinity-expert-clickhouse-ingestion` |
+| Memory alert, query 241, process or pod OOM kill | `altinity-expert-clickhouse-memory` |
 | Slow `SELECT` latency / query-pattern analysis | `altinity-expert-clickhouse-reporting` |
 | Partitioning / ORDER BY / materialized-view anti-patterns | `altinity-expert-clickhouse-schema` |
 | Disk usage / compression / part sizes / slow IO | `altinity-expert-clickhouse-storage` |
@@ -555,7 +545,7 @@ it:
   sizing in source to explain *why* a symptom becomes a crash (e.g. a throwing
   destructor during stack unwinding → `std::terminate` → SIGSEGV).
 
-Cite `file:line` in the writeup. If the source contradicts your hypothesis,
+Cite a repository-relative path and line in the writeup, for example `src/Common/MemoryTracker.cpp:123` (use the actual line in the deployed build). If the source contradicts your hypothesis,
 believe the source.
 
 The full navigation playbook — where each of these lives in the tree, the grep
@@ -594,7 +584,7 @@ assumes the wrong baseline is how a fix becomes the next incident.
 
 Narrate as you go — for each probe, state what you ran and what it ruled in or
 out. This lets the user steer mid-investigation and makes the reasoning
-auditable. Then close with:
+auditable. State **Confirmed diagnosis** or **Unresolved diagnosis** first. For an unresolved case, give the observed symptom and scope, the remaining explanations and the specific read-only observation (host, window and signal) that would distinguish them. Omit causal fixes until their preconditions are established. Distinguish observed impact from predicted impact. An upstream default does not establish a live table's setting or prove that throttling occurred. Use the following RCA format for confirmed cases:
 
 ```
 ## Root cause

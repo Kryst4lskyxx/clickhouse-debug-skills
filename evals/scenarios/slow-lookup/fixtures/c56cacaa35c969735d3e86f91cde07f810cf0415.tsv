@@ -1,0 +1,3 @@
+event_time	query
+2026-07-15 10:10:01	CREATE TABLE analytics.events_next AS analytics.events ENGINE=MergeTree ORDER BY event_time
+2026-07-15 10:10:05	EXCHANGE TABLES analytics.events AND analytics.events_next

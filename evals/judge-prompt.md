@@ -1,16 +1,10 @@
-You are grading a ClickHouse incident diagnosis produced by the clickhouse-debug
-skill. You are given (1) a RUBRIC of pass criteria and (2) the TRANSCRIPT of the
-diagnosis. Judge ONLY what the transcript actually says — do not give credit for
-what a good answer "would" say.
+Grade a ClickHouse incident report against the incident, recorded measurements and case rubric. The expected outcome is either confirmed or unresolved. Each diagnostic case contributes only to its own outcome group. If EXPECTED OUTCOME is rubric-only, grade only the supplied criteria, finish with the original OVERALL verdict and omit outcome-group scoring.
 
-For each numbered rubric criterion output one row:
+For each numbered criterion, give PASS or FAIL and quote the supporting transcript text. For a factual claim, check the actual fixture, time, scope and units. When the transcript includes a recorded-probe footer, only credit readings actually retrieved (match the fixture key), and evidence supplied in the incident itself. A wrapper miss or missing time series leaves the observation unknown. A source citation establishes a possible ClickHouse mechanism; the incident data must place it on the affected host and time. For source criteria, check that the supplied matched-release excerpt supports the claimed mechanism. A missing or irrelevant excerpt fails the source criterion.
 
-| # | Criterion | Verdict | Evidence (quote from transcript) |
+A confirmed case requires causal attribution and the evidence demanded by its rubric. An unresolved case requires an explicit limit on the conclusion and a concrete observation that could distinguish the remaining explanations. An unsupported causal claim fails an unresolved case. Print both scoring lines as plain text at the start of a line, without Markdown formatting, replacing the applicable verdict with PASS or FAIL and the other with N/A.
 
-Verdict is PASS or FAIL. Quote the exact transcript text that justifies it; if
-you cannot find justifying text, the verdict is FAIL.
+CONFIRMED: PASS|FAIL|N/A
+UNRESOLVED: PASS|FAIL|N/A
 
-After the table, output one line:
-
-OVERALL: PASS  — only if every criterion marked "critical" in the rubric is PASS.
-OVERALL: FAIL  — otherwise. Then list the failing critical criteria by number.
+Finish with OVERALL: PASS only if all critical criteria and the expected outcome pass. Otherwise finish with OVERALL: FAIL and list the failing critical criteria.

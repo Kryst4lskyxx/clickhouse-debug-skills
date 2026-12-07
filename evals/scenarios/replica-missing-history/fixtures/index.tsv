@@ -1,0 +1,2 @@
+5d2c384a83be2a8318fd8b2deaa690d7ca75b443	SELECT hostName() AS node, database, table, is_readonly, is_session_expired, total_replicas, active_replicas, queue_size, absolute_delay, left(last_queue_update_exception, 120) AS queue_ex, left(zookeeper_exception, 120) AS zk_ex FROM clusterAllReplicas(main, system.replicas) WHERE is_readonly OR is_session_expired OR zookeeper_exception != '' ORDER BY node, database, table LIMIT 100
+92328f503a2e972226970caaa82c607a570de429	ClickHouseMetrics_ReadonlyReplica{cluster="main"}|window|1784085000|1784085600|60s

@@ -1,0 +1,8 @@
+explain
+Expression
+  ReadFromMergeTree (analytics.events)
+  Indexes:
+    PrimaryKey
+      Condition: true
+      Parts: 20/20
+      Granules: 2200/2200

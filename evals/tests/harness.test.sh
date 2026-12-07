@@ -25,7 +25,7 @@ bash "$ROOT/judge.sh" "$tmp/scn" 2>/dev/null; assert_rc "missing transcript exit
 # --- run.sh ---
 mkdir -p "$tmp/scn/fixtures"
 printf 'Investigate the OOM on ch-07.\n' > "$tmp/scn/prompt.md"
-printf 'version: "25.8.11.66-lts"\n' > "$tmp/scn/meta.yaml"
+printf 'version: "25.8.11.66-lts"\ntopology: default\n' > "$tmp/scn/meta.yaml"
 
 # Stub agent: prove the harness exported CH_REPLAY_DIR and passed the prompt in.
 cat > "$tmp/agent" <<'STUB'
@@ -39,9 +39,11 @@ chmod +x "$tmp/agent"
 out_file="$tmp/out.txt"
 EVAL_AGENT_CMD="$tmp/agent" bash "$ROOT/run.sh" "$tmp/scn" "$out_file" >/dev/null; rc=$?
 assert_rc "run exits 0" 0 "$rc"
-assert_contains "exported replay dir" "$(cat "$out_file")" "fixtures"
+assert_contains "exported replay dir" "$(cat "$out_file")" "probes"
 assert_contains "passed the prompt" "$(cat "$out_file")" "Investigate the OOM"
 
+assert_contains "runner performs replay preflight" "$(cat "$out_file")" "fleet coverage"
+assert_contains "prompt distinguishes the two outcomes" "$(cat "$out_file")" "unresolved diagnosis"
 assert_contains "prompt names the probe scripts" "$(cat "$out_file")" "chq.sh"
 
 # CH_SRC makes the agent run from the source tree.
@@ -55,4 +57,14 @@ bash "$ROOT/run.sh" "$tmp/nofx" 2>/dev/null; assert_rc "missing fixtures exits 2
 
 bash "$ROOT/run.sh" "$tmp/missing" 2>/dev/null; assert_rc "missing scenario exits 2" 2 "$?"
 
+mkdir -p "$tmp/src/src/Common"
+printf '%s\n' 'namespace Example {' 'bool tracked = true;' '}' > "$tmp/src/src/Common/Example.cpp"
+git -C "$tmp/src" init -q
+git -C "$tmp/src" add src
+git -C "$tmp/src" -c user.email=t@example.com -c user.name=test commit -qm "sample source"
+git -C "$tmp/src" tag v25.8.11.66-lts
+printf '%s\n' 'src/Common/Example.cpp:2, src/Common/Example.cpp:99' > "$tmp/cites"
+out="$(CH_SRC="$tmp/src" bash "$ROOT/judge.sh" "$tmp/scn" "$tmp/cites")"
+assert_contains "judge gets matched line" "$out" '2 bool tracked = true;'
+assert_contains "unknown line stays unverified" "$out" 'Unverified citation src/Common/Example.cpp:99'
 finish "harness.test.sh"

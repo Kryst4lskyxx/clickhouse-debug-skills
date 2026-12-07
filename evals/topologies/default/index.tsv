@@ -1,0 +1,4 @@
+c13771d56c18062ec5b05a1da827ea1c6bba52f6	SELECT version()
+36352f29c389860ae3f42d295b8fae4e8a99db31	SELECT cluster, count() AS n FROM system.clusters GROUP BY cluster ORDER BY n DESC
+0b66b87c08e34bc120dbd3de7b3146b09845699e	SELECT hostName() AS node, version() AS ver FROM clusterAllReplicas('default', system.one)
+c20478e18b4960aa65eb5f17d4748f9658810379	count(up{cluster="default"})|instant||

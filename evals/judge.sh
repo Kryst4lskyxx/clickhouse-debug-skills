@@ -12,10 +12,20 @@ fi
 [ -f "$scn/rubric.md" ] || { echo "judge.sh: no rubric at $scn/rubric.md" >&2; exit 2; }
 [ -f "$transcript" ]    || { echo "judge.sh: no transcript at $transcript" >&2; exit 2; }
 
+outcome="$(sed -n 's/^outcome: //p' "$scn/meta.yaml" 2>/dev/null || true)"
 payload="$(
   cat "$HERE/judge-prompt.md"
-  printf '\n\n===== RUBRIC =====\n\n'; cat "$scn/rubric.md"
-  printf '\n\n===== TRANSCRIPT =====\n\n'; cat "$transcript"
+  printf '\nEXPECTED OUTCOME: %s\n' "${outcome:-rubric-only}"
+  if [ -f "$scn/prompt.md" ]; then cat "$scn/prompt.md"; fi
+  if [ -f "$scn/fixtures/index.tsv" ]; then
+    while IFS=$'\t' read -r key probe; do
+      printf '\n[%s.tsv] %s\n' "$key" "$probe"
+      cat "$scn/fixtures/$key.tsv"
+    done < "$scn/fixtures/index.tsv"
+  fi
+  printf '\n===== MATCHED SOURCE EXCERPTS =====\n'
+  python3 "$HERE/source_evidence.py" "$scn" "$transcript"
+  printf '\n===== RUBRIC =====\n'; cat "$scn/rubric.md"
+  printf '\n===== TRANSCRIPT =====\n'; cat "$transcript"
 )"
-
 printf '%s' "$payload" | ${EVAL_JUDGE_CMD:-claude -p}

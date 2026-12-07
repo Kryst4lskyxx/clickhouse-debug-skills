@@ -127,7 +127,7 @@ fi
 # POST body is treated as raw SQL. Without -G these fields land in the body and
 # ClickHouse tries to parse `max_memory_usage=...&...` as a query (SYNTAX_ERROR).
 run_curl() {
-  curl -sk -m "$((CH_MAX_TIME + 10))" "${auth[@]}" -G "$CH_URL/" \
+  curl -sk --fail-with-body -m "$((CH_MAX_TIME + 10))" "${auth[@]}" -G "$CH_URL/" \
     "${settings[@]}" \
     --data-urlencode "query=${sql}"
 }
@@ -147,8 +147,11 @@ case "$rc" in
     ;;
 esac
 
-printf '%s' "$resp"
-[ -n "$resp" ] && printf '\n'
+# A query exception may arrive after an HTTP 200 and a partial TSV stream.
+if [ "$rc" -eq 0 ] && printf '%s\n' "$resp" | awk '/^Code: [0-9]+\. (DB::|.*Exception:)|^__exception__$/ {found=1} END {exit !found}'; then
+  rc=1
+fi
+if [ "$rc" -eq 0 ]; then printf '%s\n' "$resp"; else printf '%s\n' "$resp" >&2; fi
 
 # Surface a targeted hint when a SAFETY CAP tripped, so the next call narrows the
 # window / raises the right knob instead of re-guessing. Fan-out
@@ -160,7 +163,7 @@ case "$resp" in
   *"Code: 307"*) echo "chq.sh: hit max_bytes_to_read (CH_MAX_BYTES=${CH_MAX_BYTES}). Narrow the time window, then raise CH_MAX_BYTES for this call. clusterAllReplicas multiplies bytes by node count." >&2 ;;
   *"Code: 159"*) echo "chq.sh: hit max_execution_time (CH_MAX_TIME=${CH_MAX_TIME}s). Narrow the query or raise CH_MAX_TIME for this call." >&2 ;;
   *"Code: 160"*) echo "chq.sh: rejected by max_estimated_execution_time (CH_MAX_EST_TIME=${CH_MAX_EST_TIME}s) before running. Narrow the time window or raise CH_MAX_EST_TIME." >&2 ;;
-  *"Code: 241"*) echo "chq.sh: hit max_memory_usage (CH_MAX_MEM=${CH_MAX_MEM} bytes). Narrow the GROUP BY / result, or raise CH_MAX_MEM deliberately for this call." >&2 ;;
+  *"Code: 241"*) echo "chq.sh: memory limit exceeded (probe CH_MAX_MEM=${CH_MAX_MEM} bytes). Check the exception for query, user or total scope; narrow the probe before changing any cap." >&2 ;;
 esac
 
 # --- eval harness hook: record successful real responses as fixtures ---

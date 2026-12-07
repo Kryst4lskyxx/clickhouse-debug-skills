@@ -7,10 +7,7 @@ valuable.
 
 ## Ground rule: never commit real telemetry
 
-The skill is developed against replay-based evals that contain **real incident
-data** (internal cluster names, hostnames, customer references). That data must
-**never** enter this repo. The `evals/` directory is `.gitignore`d for exactly
-this reason — keep your eval fixtures local. If you add example output to docs or
+Keep raw telemetry in the ignored `evals/local/` directory. The replay harness and synthetic or sanitized scenario fixtures are tracked. If you add example output to docs or
 issues, **sanitize it**: use placeholders like `OLAP-FOO-ClickHouse`,
 `node-1.example.com`, and synthetic query IDs.
 
@@ -58,6 +55,7 @@ Use the issue forms — they prompt for the context we need to act:
            skills/clickhouse-debug/scripts/hooks/*.sh scripts/*.sh
    # unit tests pass (routing drift guard, route/preflight/guard, fixture replay)
    bash skills/clickhouse-debug/scripts/tests/run.sh
+   for suite in evals/tests/*.test.sh; do bash "$suite" || exit 1; done
    ```
 5. **Open the PR** against `main` and fill in the template. CI/maintainer review
    may follow; you can self-merge once checks pass and the template is complete.
@@ -89,9 +87,9 @@ By contributing, you agree your contributions are licensed under the
 ## Adding an eval scenario
 
 1. Create `evals/scenarios/<slug>/` with `meta.yaml` (version, deployment,
-   domain, summary), `prompt.md` (the incident as a user reports it), and
+   domain, summary, family, expected outcome and replay topology), `prompt.md` (the incident as a user reports it), and
    `rubric.md` (numbered criteria; mark the gating ones `(critical)`).
-2. Capture fixtures against a real cluster into `evals/local/` with
+2. Create synthetic fixtures, or capture fixtures against an authorized cluster into `evals/local/` with
    `CH_CAPTURE_DIR=evals/local/<slug> ./chq.sh "..."`, then **sanitize** before
    moving them under the scenario's `fixtures/`.
 3. Run `./evals/run.sh` and `./evals/judge.sh` until the scenario passes for a
