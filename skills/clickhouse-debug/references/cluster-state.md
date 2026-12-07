@@ -57,12 +57,10 @@ There are two metric families:
 ./promq.sh 'ClickHouseAsyncMetrics_Uptime{cluster="..."}'  # low/reset = recent restart
 ```
 
-A target down with `Uptime` resetting to seconds = the **server crashed and
-restarted**, not a host reboot. Distinguish:
+A reset in ClickHouse uptime records a process start. Compare it with host boot time and the supervisor's termination record to establish why.
 - Both node_exporter (`:9100`) and clickhouse (`:9363`) scrapes blip together,
-  but host `uptime` is unchanged → **host memory stall / OOM**, not a reboot.
-- Only `:9363` down, host fine → clickhouse-server process died (crash, OOMKilled
-  on k8s, manual stop).
+  with unchanged host uptime → investigate a shared scrape/network gap, host stall or memory pressure.
+- Only `:9363` down, host fine → check the ClickHouse process, exporter and network path.
 - Host `node_time_seconds - node_boot_time_seconds` (uptime) actually small →
   real host reboot.
 
@@ -74,12 +72,12 @@ restarted**, not a host reboot. Distinguish:
 ./promq.sh 'ClickHouseAsyncMetrics_CGroupMemoryUsed{cluster="..."}'
 ```
 
-Signature of a query-driven OOM: `MemAvailable` collapses sharply (a large
+A sequence consistent with host memory pressure is that `MemAvailable` collapses sharply (a large
 fraction of RAM gone fast), then `node_vmstat_oom_kill` steps +1, then `Uptime`
 resets (observed once: hundreds of GB to single-digit GB within a minute). The gap between `max_server_memory_usage` and total RAM is the
 headroom a fast/untracked spike has to blow through — small headroom + no
 per-query `max_memory_usage` cap is the classic setup. Next step: query
-`system.query_log` for the culprit (query-state reference).
+`system.query_log` for candidate allocations. Use the victim record and [memory branch](incident-branches.md#memory-and-restarts) to establish causality.
 
 ## Step 3 — CPU, iowait, load
 

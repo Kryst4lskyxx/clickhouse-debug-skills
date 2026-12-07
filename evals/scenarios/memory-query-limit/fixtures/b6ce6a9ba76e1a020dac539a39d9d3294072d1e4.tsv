@@ -1,0 +1,2 @@
+event_time	query_id	exception_code	exception	memory_usage
+2026-06-20 14:31:58	report-17	241	Memory limit (for query) exceeded: would use 1.01 GiB, maximum: 1.00 GiB	1071644672

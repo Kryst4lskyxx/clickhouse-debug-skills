@@ -1,25 +1,28 @@
-pattern	primary_reference	specialist	note	docs_path
-overview	references/cluster-state.md	altinity-expert-clickhouse-overview	don't know where to start — health snapshot + routing	/resources/support-center/knowledge-base/monitoring-debugging/mapping-of-system-metrics-to-prometheus-metrics.mdx
-cache	references/query-state.md	altinity-expert-clickhouse-caches	mark / uncompressed / query cache hit-ratio	/reference/system-tables/filesystem_cache.mdx
-dictionary	references/query-state.md	altinity-expert-clickhouse-dictionaries	load failure / high dictionary memory	/reference/system-tables/dictionaries.mdx
-kafka	references/query-state.md	altinity-expert-clickhouse-kafka	consumer lag / errors / thread starvation	/reference/engines/table-engines/integrations/kafka.mdx
-mutation	references/query-state.md	altinity-expert-clickhouse-mutations	stuck or slow ALTER UPDATE/DELETE	/reference/system-tables/mutations.mdx
-ACCESS_DENIED	references/query-state.md	altinity-expert-clickhouse-grants	grants / auth after upgrade	/reference/system-tables/grants.mdx
-AUTHENTICATION_FAILED	references/query-state.md	altinity-expert-clickhouse-grants	grants / auth after upgrade	/reference/system-tables/users.mdx
-NOT_ENOUGH_PRIVILEGES	references/query-state.md	altinity-expert-clickhouse-grants	grants / privileges	/reference/system-tables/grants.mdx
-grant	references/query-state.md	altinity-expert-clickhouse-grants	grants / auth / privileges	/reference/system-tables/grants.mdx
-index	references/query-state.md	altinity-expert-clickhouse-index-analysis	scans larger than expected / ORDER BY / skip-index	/reference/system-tables/data_skipping_indices.mdx
-INSERT	references/query-state.md	altinity-expert-clickhouse-ingestion	slow INSERT / high part-creation / batch sizing	/reference/settings/merge-tree-settings/parts-to.mdx
-SELECT	references/query-state.md	altinity-expert-clickhouse-reporting	slow SELECT latency / query-pattern analysis	/resources/support-center/knowledge-base/performance-optimization/find-expensive-queries.mdx
-schema	references/query-state.md	altinity-expert-clickhouse-schema	partitioning / ORDER BY / MV anti-patterns	/reference/system-tables/parts.mdx
-storage	references/cluster-state.md	altinity-expert-clickhouse-storage	disk usage / compression / part sizes / slow IO	/reference/system-tables/disks.mdx
-TOO_MANY_PARTS	references/query-state.md	altinity-expert-clickhouse-part-log	merge backlog / micro-batch inserts	/resources/support-center/knowledge-base/troubleshooting/exception-too-many-parts.mdx
-part_log	references/query-state.md	altinity-expert-clickhouse-part-log	micro-batch / merge backlog / znode growth	/reference/system-tables/part_log.mdx
-KEEPER_EXCEPTION	references/keeper-state.md	altinity-expert-clickhouse-replication	lead with keeper-state.md	-
-read-only	references/keeper-state.md	altinity-expert-clickhouse-replication	replicas read-only / ON CLUSTER DDL hang / post-Keeper-restart	/resources/support-center/knowledge-base/troubleshooting/restore-replica-after-storage-failure.mdx
-replication	references/keeper-state.md	altinity-expert-clickhouse-replication	replication lag / queue	/reference/system-tables/replication_queue.mdx
-CANNOT_SCHEDULE_TASK	references/query-state.md	altinity-expert-clickhouse-metrics	thread-pool / admission stampede	-
-MEMORY_LIMIT_EXCEEDED	references/query-state.md	altinity-expert-clickhouse-metrics	memory pressure — lead with query-state.md; metrics for live saturation	/resources/support-center/knowledge-base/performance-optimization/memory-limit-exceeded-for-query.mdx
-metrics	references/cluster-state.md	altinity-expert-clickhouse-metrics	load / connection saturation / queue buildup	/reference/system-tables/asynchronous_metrics.mdx
-logs	references/query-state.md	altinity-expert-clickhouse-logs	system-log TTL / unbounded log growth	/reference/system-tables/text_log.mdx
-security	references/query-state.md	altinity-expert-clickhouse-security	users / grants / exposure audit	/reference/system-tables/users.mdx
+pattern	primary_reference	specialist	note	docs_path	aliases
+overview	references/cluster-state.md	altinity-expert-clickhouse-overview	don't know where to start — health snapshot + routing	/resources/support-center/knowledge-base/monitoring-debugging/mapping-of-system-metrics-to-prometheus-metrics.mdx	-
+cache	references/query-state.md	altinity-expert-clickhouse-caches	mark / uncompressed / query cache hit-ratio	/reference/system-tables/filesystem_cache.mdx	-
+dictionary	references/query-state.md	altinity-expert-clickhouse-dictionaries	load failure / high dictionary memory	/reference/system-tables/dictionaries.mdx	-
+kafka	references/incident-branches.md#ingestion-and-merges	altinity-expert-clickhouse-kafka	compare broker lag, assigned partitions, successful polls and target rows written	/reference/engines/table-engines/integrations/kafka.mdx	consumer lag|ingestion lag|kafka lag
+mutation	references/query-state.md	altinity-expert-clickhouse-mutations	stuck or slow ALTER UPDATE/DELETE	/reference/system-tables/mutations.mdx	-
+ACCESS_DENIED	references/query-state.md	altinity-expert-clickhouse-grants	grants / auth after upgrade	/reference/system-tables/grants.mdx	497
+AUTHENTICATION_FAILED	references/query-state.md	altinity-expert-clickhouse-grants	grants / auth after upgrade	/reference/system-tables/users.mdx	516
+NOT_ENOUGH_PRIVILEGES	references/query-state.md	altinity-expert-clickhouse-grants	grants / privileges	/reference/system-tables/grants.mdx	-
+grant	references/query-state.md	altinity-expert-clickhouse-grants	grants / auth / privileges	/reference/system-tables/grants.mdx	-
+index	references/query-state.md	altinity-expert-clickhouse-index-analysis	scans larger than expected / ORDER BY / skip-index	/reference/system-tables/data_skipping_indices.mdx	-
+INSERT	references/incident-branches.md#ingestion-and-merges	altinity-expert-clickhouse-ingestion	compare client insert rows, successful new parts and merge fan-in on the writing replica	/reference/settings/merge-tree-settings/parts-to.mdx	slow inserts|slow insert|small batches
+SELECT	references/incident-branches.md#slow-queries	altinity-expert-clickhouse-reporting	compare the same query fingerprint and coordinator latency across windows	/resources/support-center/knowledge-base/performance-optimization/find-expensive-queries.mdx	slow query|slow queries|slow select|query latency|p99 latency|latency regression|queries are slow|queries slowed down|slow reads
+schema	references/query-state.md	altinity-expert-clickhouse-schema	partitioning / ORDER BY / MV anti-patterns	/reference/system-tables/parts.mdx	-
+storage	references/cluster-state.md	altinity-expert-clickhouse-storage	disk usage / compression / part sizes / slow IO	/reference/system-tables/disks.mdx	-
+TOO_MANY_PARTS	references/incident-branches.md#ingestion-and-merges	altinity-expert-clickhouse-part-log	compare new parts, successful merge fan-in and active part growth for one partition	/resources/support-center/knowledge-base/troubleshooting/exception-too-many-parts.mdx	252|merge backlog|too many parts|parts pile up|too many active data parts
+part_log	references/query-state.md	altinity-expert-clickhouse-part-log	micro-batch / merge backlog / znode growth	/reference/system-tables/part_log.mdx	-
+KEEPER_EXCEPTION	references/keeper-state.md	altinity-expert-clickhouse-replication	match session-expired errors and reconnect times on affected replicas against healthy peers	-	999|session expired|keeper session
+read-only	references/keeper-state.md	altinity-expert-clickhouse-replication	compare replica session history with queue errors on the affected hosts	/resources/support-center/knowledge-base/troubleshooting/restore-replica-after-storage-failure.mdx	242|TABLE_IS_READ_ONLY|readonly replica|replica readonly|ReadonlyReplica|on cluster ddl|ddl hangs|ddl queue
+replication	references/keeper-state.md	altinity-expert-clickhouse-replication	compare session uptime with the oldest queue task and its last exception	/reference/system-tables/replication_queue.mdx	replica lag|queue stuck|replica delay|replication lag|replicas lagging
+CANNOT_SCHEDULE_TASK	references/query-state.md	altinity-expert-clickhouse-metrics	thread-pool / admission stampede	-	439
+MEMORY_LIMIT_EXCEEDED	references/incident-branches.md#memory-and-restarts	altinity-expert-clickhouse-memory	compare the failing query's exception with the process termination record	/resources/support-center/knowledge-base/performance-optimization/memory-limit-exceeded-for-query.mdx	241|memory limit exceeded|out of memory|OOM|high memory
+metrics	references/cluster-state.md	altinity-expert-clickhouse-metrics	load / connection saturation / queue buildup	/reference/system-tables/asynchronous_metrics.mdx	-
+logs	references/query-state.md	altinity-expert-clickhouse-logs	system-log TTL / unbounded log growth	/reference/system-tables/text_log.mdx	-
+security	references/query-state.md	altinity-expert-clickhouse-security	users / grants / exposure audit	/reference/system-tables/users.mdx	-
+OOMKilled	references/incident-branches.md#memory-and-restarts	altinity-expert-clickhouse-memory	check victim process, termination reason and timestamp	-	oom killed|oomkill|kernel oom|exit 137|pod restart|crashloopbackoff|oom killed by kernel|oomkilled container
+TOO_MANY_SIMULTANEOUS_QUERIES	references/query-state.md	altinity-expert-clickhouse-metrics	compare active queries, concurrency limits and admission errors	-	202
+FILE_DOESNT_EXIST	references/query-state.md	altinity-expert-clickhouse-storage	locate the affected part and compare storage or merge errors	-	107

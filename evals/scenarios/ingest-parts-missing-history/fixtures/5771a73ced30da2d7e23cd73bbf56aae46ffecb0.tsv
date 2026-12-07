@@ -1,0 +1,4 @@
+UTC	VALUE	SERIES
+2026-07-15T10:00:00Z	150	instance=ch-07,partition=202607,table=events
+2026-07-15T10:10:00Z	150	instance=ch-07,partition=202607,table=events
+2026-07-15T10:20:00Z	1050	instance=ch-07,partition=202607,table=events

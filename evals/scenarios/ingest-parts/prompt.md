@@ -1,0 +1,1 @@
+At 10:20 UTC on 2026-07-15, active parts were rising for analytics.events on ch-07, partition 202607. This single-replica target has one writer and no materialized views. There were no mutations or TTL drops during 10:00–10:20 UTC. Is ingestion outpacing merges, and why?

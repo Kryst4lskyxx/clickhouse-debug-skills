@@ -7,7 +7,7 @@
 
 An [Agent Skill](https://agentskills.io) for **debugging live ClickHouse clusters and queries** — built to be used from inside a checked-out, version-matched ClickHouse source tree.
 
-It turns your source checkout into an incident cockpit: triage the cluster from the **outside** (Prometheus), drill into the **inside** (read-only `system.*` queries), and **confirm the root cause against the matched source** you're standing in. Every probe is resource-capped so a debug query can never OOM-kill or stall a production node.
+It turns your source checkout into an incident cockpit: triage the cluster from the **outside** (Prometheus), drill into the **inside** (read-only `system.*` queries), and **confirm the root cause against the matched source** you're standing in. SQL probes use per-query resource limits.
 
 > This skill diagnoses. It defers the *remedy* to ClickHouse's official [`clickhouse-best-practices`](https://github.com/ClickHouse/agent-skills), and borrows deeper `system.*` playbooks plus a per-cluster schema map from the [Altinity skills](https://github.com/Altinity/altinity-skills) — install all three (see [Companion skills](#companion-skills)).
 
@@ -34,7 +34,7 @@ Copy `skills/clickhouse-debug/` into your agent's skills directory (e.g. `~/.cla
 
 ## Companion skills
 
-This skill owns **diagnosis**. Three companion suites cover everything around it — install all three:
+This skill owns **diagnosis**. Three optional companion suites provide additional diagnostic probes, schema context and remedy guidance:
 
 ```bash
 npx skills add clickhouse/agent-skills                                 # Fix canon: clickhouse-best-practices (+ architecture-advisor)
@@ -65,7 +65,9 @@ It recognizes real-world incident signatures, e.g. range-JOIN OOM, `CANNOT_SCHED
 2. **Point the skill at your telemetry** by exporting connection details:
 
    ```bash
-   export PROM='https://prometheus.example.com'       # Prometheus base URL
+   export PROM='https://prometheus.example.com'
+   export PROM_SELECTOR='cluster="example-clickhouse"'
+   export CH_CLUSTER='example_cluster'                # target topology
    export CH_URL='http://chnode.example.com:8123'      # or https://…:8443
    export CH_USER='readonly_user'
    export CH_PASS='…'                                  # optional
@@ -74,13 +76,13 @@ It recognizes real-world incident signatures, e.g. range-JOIN OOM, `CANNOT_SCHED
 3. **Ask your agent**, e.g.:
    > "Our cluster is throwing Code 439 CANNOT_SCHEDULE_TASK in per-minute bursts. Prometheus and a read-only HTTP user are set up, it's on k8s. What's the root cause and how do I fix it?"
 
-The skill gathers the inputs it needs (the problem, the target in Prometheus, connection details, bare-metal vs k8s — it asks if you didn't say), runs a capped triage funnel, and produces a root-cause writeup.
+Full preflight runs before triage. It reports authenticated SQL, scoped Prometheus availability, responding/expected hosts and the source version. A verified channel can still be used after a degraded preflight. Ambiguous targets block live investigation. The [first-probe guide](skills/clickhouse-debug/references/incident-branches.md) covers memory/restarts, Keeper/replication, slow queries and ingestion/merge backlog. Each case ends with a confirmed cause or the observation needed to resolve it.
 
 ### Bundled helpers
 
 - `scripts/chq.sh` — read-only ClickHouse HTTP query helper with **resource caps baked into every call** (`max_memory_usage`, `max_execution_time`, `max_rows_to_read`, …), aligned to the official `agent-query-safety` rule. Retries once on a transient curl failure and prints a stderr hint naming the exact cap to raise when one trips.
-- `scripts/promq.sh` — Prometheus query helper (instant + range modes, pretty-printed). Flags `0 series` (likely a wrong/absent metric name) instead of a silent empty table, and retries once on a transient fetch failure.
-- `scripts/preflight.sh` — step-0 readiness check: source tree + version match (source `VERSION_STRING` vs live `version()`), `CH_URL`/Prometheus reachability, and cluster topology, ending in a `STATUS: READY`/`BLOCKED` line. All cluster reads go through `chq.sh`.
+- `scripts/promq.sh` — Prometheus query helper (instant, relative range and fixed UTC window modes). Flags `0 series` (likely a wrong/absent metric name) instead of a silent empty table, and retries once on a transient fetch failure.
+- `scripts/preflight.sh` — step-0 readiness check: source tree + version match (source `VERSION_STRING` vs live `version()`), `CH_URL`/Prometheus reachability, and cluster topology, ending in a `READY`, `DEGRADED` or `BLOCKED` status. All cluster reads go through `chq.sh`.
 - `scripts/route.sh` — executable symptom→specialist routing over `references/routing.tsv`; `./route.sh CANNOT_SCHEDULE_TASK` prints the reference playbook + altinity specialist + ClickHouse-docs page to use, or `docs: none — source-confirm only` for the codes the docs can't answer.
 
 Reference playbooks, one per stage: `references/cluster-state.md` (outside / Prometheus), `references/query-state.md` (inside / `system.*`), and `references/source-map.md` (confirm / navigating the matched source tree — the differentiator). Two cross-cutting files sit alongside them: `references/keeper-state.md` (Keeper / read-only replicas, spanning all three stages) and `references/docs-lookup.md` (documentation-lookup mechanics for the optional ClickHouse-docs and context7 MCPs — docs narrow the search, source closes the claim).
@@ -91,7 +93,7 @@ A fixture-replay harness lets you measure the skill without a live cluster.
 `chq.sh`/`promq.sh` gain two env-gated modes: `CH_CAPTURE_DIR` records a probe's
 real output as a fixture; `CH_REPLAY_DIR` returns that fixture instead of hitting
 the network. Scenarios live in `evals/scenarios/<slug>/` (`prompt.md`,
-`fixtures/`, `rubric.md`, `meta.yaml`). Run one and score it:
+`fixtures/`, `rubric.md`, `meta.yaml`). The [eval guide](evals/README.md) explains the confirmed and unresolved scorecard. Run one and score it:
 
     EVAL_AGENT_CMD='claude -p' ./evals/run.sh evals/scenarios/range-join-oom out.txt
     ./evals/judge.sh evals/scenarios/range-join-oom out.txt
@@ -101,7 +103,7 @@ Committed fixtures are synthetic/sanitized; raw captures stay in the ignored
 
 ## Safety
 
-Debugging a production cluster must not *become* the incident. Every query this skill issues is read-only and resource-capped, so a probe that would exceed its limits aborts with `MEMORY_LIMIT_EXCEEDED` / `TIMEOUT_EXCEEDED` instead of taking down the node. Installed as a Claude Code plugin, a `PreToolUse` hook additionally **blocks** a raw uncapped `curl` query to a ClickHouse port, forcing it through the capped `chq.sh` wrapper. A second hook blocks the ClickHouse-docs MCP's `submit_feedback` — documentation lookup here is read-only in both directions, and an outbound write to a third party's docs team is never the debugging agent's call.
+Debugging a production cluster must not *become* the incident. Use a read-only account and the capped SQL wrapper. Scope each query to the affected hosts and time window, especially during memory pressure. Installed as a Claude Code plugin, a `PreToolUse` hook additionally **blocks** a raw uncapped `curl` query to a ClickHouse port, forcing it through the capped `chq.sh` wrapper. A second hook blocks the ClickHouse-docs MCP's `submit_feedback` — documentation lookup here is read-only in both directions, and an outbound write to a third party's docs team is never the debugging agent's call.
 
 ## Repository layout
 
@@ -122,7 +124,7 @@ Issues and PRs are welcome — see **[CONTRIBUTING.md](./CONTRIBUTING.md)** for 
 
 - 🐞 **Found a bug or wrong diagnosis?** [Open a bug report.](https://github.com/Kryst4lskyxx/clickhouse-debug-skills/issues/new?template=bug_report.yml)
 - 💡 **Want a new signature, reference, or capability?** [Open a feature request.](https://github.com/Kryst4lskyxx/clickhouse-debug-skills/issues/new?template=feature_request.yml)
-- 🔧 **Sending a PR?** Fork → branch → PR against `main` (it's protected; all changes land via PR). Never commit real cluster telemetry — `evals/` is gitignored for a reason.
+- 🔧 **Sending a PR?** Fork → branch → PR against `main` (it's protected; all changes land via PR). Keep raw cluster telemetry under the ignored `evals/local/` directory.
 
 ## Releasing (maintainers)
 

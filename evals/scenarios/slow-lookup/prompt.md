@@ -1,0 +1,1 @@
+On 2026-07-15 the same lookup for tenant 42 on ch-07 slowed down after 10:10 UTC. Query fingerprint 417, inputs, selected columns and table size stayed the same. Both tables involved in the deployment still exist with their original data and schemas. Compare 10:00–10:10 with 10:10–10:20 UTC. What changed?

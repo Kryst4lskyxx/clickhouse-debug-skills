@@ -1,0 +1,6 @@
+version: "25.8.11.66-lts"
+deployment: bare-metal
+domain: ingestion
+family: ingestion
+outcome: confirmed
+topology: default

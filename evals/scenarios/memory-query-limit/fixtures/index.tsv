@@ -1,0 +1,3 @@
+b6ce6a9ba76e1a020dac539a39d9d3294072d1e4	SELECT event_time, query_id, exception_code, exception, memory_usage FROM system.query_log WHERE event_time BETWEEN toDateTime('2026-06-20 14:25:00','UTC') AND toDateTime('2026-06-20 14:33:00','UTC') AND exception_code != 0 ORDER BY event_time LIMIT 20
+9c09fa88510fed6c8db17b2f1985c03d559b7283	node_memory_MemAvailable_bytes{instance="ch-07"}|window|1781965500|1781965980|60s
+c95cac7d9cc782c1f636b1a8c9268061cc6dd476	ClickHouseAsyncMetrics_Uptime{instance="ch-07"}|window|1781965500|1781965980|60s

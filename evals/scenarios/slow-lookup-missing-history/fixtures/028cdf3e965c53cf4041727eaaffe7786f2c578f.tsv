@@ -1,0 +1,2 @@
+event_time	query_id	normalized_query_hash	query_duration_ms	read_rows	read_bytes	result_rows	marks
+2026-07-15 10:03:00	lookup-A	417	98	24576	184320	11	3
