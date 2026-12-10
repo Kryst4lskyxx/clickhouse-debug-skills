@@ -18,6 +18,11 @@ _fixture_key() { printf '%s|%s' "$1" "$(_fixture_norm "$2")" | _fixture_sha1; }
 fixture_replay() {
   [ -n "${CH_REPLAY_DIR:-}" ] || return 1
   local file; file="$CH_REPLAY_DIR/$(_fixture_key "$1" "$2").tsv"
+  if [ -n "${CH_REPLAY_EVENTS:-}" ]; then
+    local status=miss
+    if [ -f "$file" ]; then status=hit; fi
+    printf '%s\t%s\t%s\n' "$1" "${file##*/}" "$status" >> "$CH_REPLAY_EVENTS"
+  fi
   if [ -f "$file" ]; then
     if [ -n "${CH_REPLAY_TRACE:-}" ]; then printf '%s\t%s\n' "$1" "${file##*/}" >> "$CH_REPLAY_TRACE"; fi
     cat "$file"; return 0

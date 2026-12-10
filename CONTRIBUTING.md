@@ -37,7 +37,7 @@ Use the issue forms — they prompt for the context we need to act:
      the Prometheus, `system.*`, Keeper, and source-confirmation playbooks.
    - `skills/clickhouse-debug/references/routing.tsv` — the symptom→specialist map
      that `route.sh` reads; a test keeps its specialist set in sync with the
-     SKILL.md routing table, so update both together.
+     table in `references/companions.md`, so update both together.
    - `skills/clickhouse-debug/scripts/{chq,promq,preflight,route}.sh` and
      `scripts/hooks/pretooluse-chq-guard.sh` — the capped helpers, the step-0
      readiness check, the router, and the Claude Code plugin curl-guard.

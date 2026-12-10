@@ -12,7 +12,11 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SCRIPTS="$REPO_ROOT/skills/clickhouse-debug/scripts"
-SKILL_MD="$REPO_ROOT/skills/clickhouse-debug/SKILL.md"
+# Keep probe implementations fixed when comparing two versions of the guide.
+EVAL_SKILL_DIR="$(cd "${EVAL_SKILL_DIR:-$REPO_ROOT/skills/clickhouse-debug}" && pwd)"
+export EVAL_SKILL_DIR
+SKILL_MD="$EVAL_SKILL_DIR/SKILL.md"
+[ -f "$SKILL_MD" ] || { echo "run.sh: missing $SKILL_MD" >&2; exit 2; }
 
 scn="${1:-}"
 if [ -z "$scn" ] || [ ! -d "$scn" ]; then
@@ -38,7 +42,7 @@ work="$(mktemp -d)"; trap 'rm -rf "$work"' EXIT
 export CH_REPLAY_DIR="$work/probes"
 mkdir "$CH_REPLAY_DIR"
 cp -R "$scn/fixtures/." "$CH_REPLAY_DIR/"
-unset CH_URL PROM CH_PASS CH_BUILD_REVISION PROM_CHECK_AT
+unset CH_URL PROM CH_PASS CH_CAPTURE_DIR CH_BUILD_REVISION PROM_CHECK_AT CH_REPLAY_EVENTS
 topology="$(sed -n 's/^topology: //p' "$scn/meta.yaml" 2>/dev/null || true)"
 topology_dir="$CH_REPLAY_DIR"
 if [ -n "$topology" ]; then
@@ -53,6 +57,16 @@ if ! preflight="$(CH_REPLAY_DIR="$topology_dir" "$SCRIPTS/preflight.sh" 2>&1)"; 
 fi
 export CH_REPLAY_TRACE="$work/trace"
 touch "$CH_REPLAY_TRACE"
+if [ -n "${EVAL_EVENT_CMD:-}" ] && [ -z "${EVAL_TRACE:-}" ]; then
+  export EVAL_TRACE="$work/session.json"
+fi
+if [ -n "${EVAL_TRACE:-}" ]; then
+  [ -z "${EVAL_AGENT_CMD:-}" ] || { echo "run.sh: EVAL_TRACE uses the traced Claude adapter; unset EVAL_AGENT_CMD" >&2; exit 2; }
+  : "${EVAL_MODEL:?set EVAL_MODEL for a traced run}"
+  case "$EVAL_TRACE" in /*) ;; *) export EVAL_TRACE="$PWD/$EVAL_TRACE";; esac
+  export EVAL_PROBE_SCRIPTS="$SCRIPTS" CH_REPLAY_EVENTS="$work/attempts.tsv"
+  touch "$CH_REPLAY_EVENTS"
+fi
 catalog=""
 if [ -f "$CH_REPLAY_DIR/index.tsv" ]; then catalog="$(cut -f2- "$CH_REPLAY_DIR/index.tsv")"; fi
 
@@ -60,7 +74,7 @@ prompt="$(
   cat <<PREAMBLE
 You are debugging a ClickHouse incident using the clickhouse-debug skill, running NON-INTERACTIVELY.
 
-METHOD: read and follow $SKILL_MD and the references/ beside it (cluster-state.md, query-state.md, source-map.md, keeper-state.md, incident-branches.md).
+METHOD: use Read to open $SKILL_MD. Follow it and select further references as needed.
 
 SOURCE: your working directory is a ClickHouse source tree checked out at the cluster's version — confirm the mechanism by reading it and cite the repository-relative path as src/.../File.cpp:123. (If this is not a source tree, say so and proceed; the source-confirmation step cannot be completed.)
 
@@ -72,6 +86,7 @@ $preflight
 TELEMETRY (REPLAY MODE — canned fixtures, read-only, no network). Run exactly:
   $SCRIPTS/chq.sh "SELECT ..."
   $SCRIPTS/promq.sh 'PROMQL' [at TIME | range SPAN STEP | window START END STEP]
+For a pasted alert or error code, the local reference router is $SCRIPTS/route.sh 'alert or code'.
 CH_REPLAY_DIR is exported, so these return fixtures for the probes this scenario captured. A "no fixture for: ..." miss (exit 3) means that probe was not captured — note it and continue; do NOT conclude the cluster is down.
 
 Available recorded probes (SQL or PromQL|mode|arguments, Unix seconds for fixed UTC windows):
@@ -86,5 +101,9 @@ PREAMBLE
 
 echo "run.sh: transcript -> $out" >&2
 runfrom="${CH_SRC:-$PWD}"
-( cd "$runfrom" && printf '%s' "$prompt" | ${EVAL_AGENT_CMD:-claude -p --allowedTools Bash,Read,Grep,Glob} ) | tee "$out"
+if [ -n "${EVAL_TRACE:-}" ]; then
+  ( cd "$runfrom" && printf '%s' "$prompt" | python3 "$REPO_ROOT/evals/claude_trace.py" ) | tee "$out"
+else
+  ( cd "$runfrom" && printf '%s' "$prompt" | ${EVAL_AGENT_CMD:-claude -p --allowedTools Bash,Read,Grep,Glob} ) | tee "$out"
+fi
 { printf '\n--- Recorded probes read ---\n'; sort -u "$CH_REPLAY_TRACE"; } >> "$out"

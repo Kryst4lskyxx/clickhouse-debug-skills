@@ -1,12 +1,62 @@
-# Documentation lookup — retrieval mechanics
+# Documentation lookup
 
-The *doctrine* (precedence, the five triggers, sanitization) lives in `SKILL.md`.
-This file is the *mechanics*: where things are, how retrieval fails silently, and
-the two worked patterns worth memorizing.
+## When to consult documentation
 
-One line of doctrine repeated here because everything below depends on it:
-**docs narrow the search, source closes the claim.** A docs page is never the
-citation under a `## Root cause` sentence.
+Use documentation to identify defaults, version changes and the meaning of system-table columns. Confirm the incident mechanism against the deployed build.
+
+**Precedence — three kinds of claim, three authorities:**
+
+- **Mechanism** ("this is why it crashed") → **the matched source, always.** Docs
+  describe *intended* behavior; your cluster runs *actual* behavior, and on a fork
+  those are known to differ. A docs page never carries a mechanism claim.
+- **Remedy** ("change this") → **`clickhouse-best-practices` rule first**, docs
+  only for the operational levers no rule covers.
+- **Semantics** ("this setting/column means X") → docs are fine, but if a number
+  drives the RCA, confirm it in source for the *running* version.
+
+**Reach for docs on these five triggers, and otherwise don't:**
+
+1. You're about to **recommend changing a server / merge-tree setting** — look up
+   its default *and* its `<VersionHistory>` before naming a value.
+2. The incident **follows an upgrade**, or `preflight.sh` flagged a version delta
+   or a mixed-version fleet — changelog + `VersionHistory` for the settings in play.
+3. You're about to **interpret a `system.*` column you will base a conclusion on**
+   that `references/query-state.md` doesn't cover. (A column you're merely curious
+   about is not a trigger.)
+4. You're on the **Keeper recovery ladder** and need the operator-side procedure.
+5. You need the **Prometheus ↔ `system.*` metric mapping** to settle a
+   disagreement between the outside and inside views.
+
+Budget: **~3 lookups per investigation** — a search is ~2.5–3k tokens and a full
+`system.*` page 3–6k. Past three, say why out loud.
+
+**Version deltas: docs point, `git` proves.** Your tree holds one version, so it
+cannot tell you what the previous release did — but a full clone carries every
+tag, and both sides of the change are already on disk. `<VersionHistory>` names
+the suspect setting and release; `git grep '<setting>' <tag> -- src/...` confirms
+the value in code. Worked example in `references/docs-lookup.md`. If the tree is
+shallow or a tarball, keep the docs claim and **label it**.
+
+**Egress — doc lookups leave the building.** They don't touch the cluster, but
+Context7 states plainly that queries go to its API. Send ClickHouse *concepts*
+only: never cluster / host / pod / database / table / column names, query text,
+log lines, user names, credentials, or incident IDs. Not *"why is
+`prod_events_shard3` throwing TOO_MANY_PARTS"* — *"what is the default of
+`parts_to_throw_insert`"*. **`submit_feedback` is never called by this skill**
+(an outbound write to a third party's docs team); a `PreToolUse` hook blocks it.
+
+**Red flags — STOP:**
+
+- Reaching for docs to explain an **error code you haven't grepped yet**. There is
+  no error-code catalog; `KEEPER_EXCEPTION` and `CANNOT_SCHEDULE_TASK` return
+  noise. Run `./route.sh <CODE>` — it prints `docs: none` when that's the truth.
+- A docs URL sitting in the Evidence block **untagged**, next to `file:line`
+  citations, where it reads as source-confirmed.
+- Pasting a **table or host name** into a Context7 or docs query.
+- Treating a **zero-result from a recursive `rg`** as "absent" — it's blind to MDX
+  components and means "unknown" (see `references/docs-lookup.md`, rule 3).
+- Using docs for **schema/query/insert design guidance** — that's
+  `clickhouse-best-practices`, already installed, pre-digested, free.
 
 ## The four retrieval rules
 
@@ -226,9 +276,6 @@ reconciliation, or how a pod spec became what it is.
 per question — it is a deliberate move, not a reflex.
 
 ## Egress and budget
-
-Both rules live in `SKILL.md` ("Documentation lookup") and are not restated here.
-The two mechanical consequences for retrieval:
 
 - **Sanitizing costs nothing and retrieves better.** The generic form — *"what is
   the default of `parts_to_throw_insert`"*, not *"why is `prod_events_shard3`

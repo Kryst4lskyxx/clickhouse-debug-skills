@@ -28,4 +28,18 @@ payload="$(
   printf '\n===== RUBRIC =====\n'; cat "$scn/rubric.md"
   printf '\n===== TRANSCRIPT =====\n'; cat "$transcript"
 )"
-printf '%s' "$payload" | ${EVAL_JUDGE_CMD:-claude -p}
+if [ -n "${EVAL_JUDGE_MODEL:-}" ] && [ -z "${EVAL_JUDGE_CMD:-}" ]; then
+  printf '%s' "$payload" | claude -p --bare --disable-slash-commands --strict-mcp-config --tools "" --no-session-persistence --model "$EVAL_JUDGE_MODEL" --output-format json | python3 -c '
+import json, os, sys
+from pathlib import Path
+result = json.load(sys.stdin)
+if result.get("subtype") != "success" or result.get("is_error"):
+    sys.exit("Judge failed to return a verdict")
+if os.environ.get("EVAL_JUDGE_TRACE"):
+    Path(os.environ["EVAL_JUDGE_TRACE"]).write_text(json.dumps(sorted(result.get("modelUsage", {}))) + "\n")
+print(result["result"])'
+elif [ -n "${EVAL_JUDGE_CMD:-}" ] && [ -x "$EVAL_JUDGE_CMD" ] && [ -f "$EVAL_JUDGE_CMD" ]; then
+  printf '%s' "$payload" | "$EVAL_JUDGE_CMD"
+else
+  printf '%s' "$payload" | ${EVAL_JUDGE_CMD:-claude -p}
+fi

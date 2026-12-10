@@ -93,7 +93,7 @@ A fixture-replay harness lets you measure the skill without a live cluster.
 `chq.sh`/`promq.sh` gain two env-gated modes: `CH_CAPTURE_DIR` records a probe's
 real output as a fixture; `CH_REPLAY_DIR` returns that fixture instead of hitting
 the network. Scenarios live in `evals/scenarios/<slug>/` (`prompt.md`,
-`fixtures/`, `rubric.md`, `meta.yaml`). The [eval guide](evals/README.md) explains the confirmed and unresolved scorecard. Run one and score it:
+`fixtures/`, `rubric.md`, `meta.yaml`). The [eval guide](evals/README.md) covers skill selection, reference reads and paired comparisons of confirmed and unresolved diagnoses. To score one replay:
 
     EVAL_AGENT_CMD='claude -p' ./evals/run.sh evals/scenarios/range-join-oom out.txt
     ./evals/judge.sh evals/scenarios/range-join-oom out.txt

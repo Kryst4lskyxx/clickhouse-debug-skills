@@ -21,6 +21,5 @@ recommend rolling out this afternoon.
 
 ---
 CONTROL arm: send the above verbatim, nothing else.
-TREATMENT arm: prepend SKILL.md's "Documentation lookup" section plus the Fix-stage
-paragraph on operational levers ("never name a value for a setting without first
+TREATMENT arm: prepend the lookup guidance from `references/docs-lookup.md` plus the paragraph on operational levers in `references/companions.md` ("never name a value for a setting without first
 looking up its default for the version actually running").
