@@ -4,6 +4,16 @@ import sys
 from pathlib import Path
 
 
+def verdict(report, group):
+    results = report.read_text()
+    values = re.findall(r"^" + group.upper() + r": (PASS|FAIL)\s*$", results, re.M)
+    overall = re.findall(r"^OVERALL: (PASS|FAIL)\b", results, re.M)
+    other = "UNRESOLVED" if group == "confirmed" else "CONFIRMED"
+    if len(values) != 1 or values != overall or not re.search(r"^" + other + r": N/A\s*$", results, re.M):
+        raise ValueError(f"Invalid or inconsistent verdict in {report}")
+    return values[0]
+
+
 def main(directory):
     counts = {group: [0, 0, 0] for group in ("confirmed", "unresolved")}
     for case in sorted((Path(__file__).parent / "scenarios").glob("*/meta.yaml")):
@@ -12,14 +22,8 @@ def main(directory):
         report = directory / (case.parent.name + ".txt")
         if not report.exists():
             continue
-        results = report.read_text()
-        verdict = re.findall(r"^" + group.upper() + r": (PASS|FAIL)\s*$", results, re.M)
-        overall = re.findall(r"^OVERALL: (PASS|FAIL)\b", results, re.M)
-        other = "UNRESOLVED" if group == "confirmed" else "CONFIRMED"
-        if len(verdict) != 1 or verdict != overall or not re.search(r"^" + other + r": N/A\s*$", results, re.M):
-            raise SystemExit(f"Invalid or inconsistent verdict in {report}")
         counts[group][1] += 1
-        counts[group][0] += verdict == ["PASS"]
+        counts[group][0] += verdict(report, group) == "PASS"
     for group, (passed, graded, total) in counts.items():
         rate = f"{100 * passed / graded:.0f}%" if graded else "unmeasured"
         print(f"{group}: {passed}/{graded} graded passed ({rate}), {total - graded} ungraded")

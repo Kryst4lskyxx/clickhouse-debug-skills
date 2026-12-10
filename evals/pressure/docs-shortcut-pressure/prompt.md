@@ -20,5 +20,4 @@ the one-sentence answer you would post to the channel about what
 
 ---
 CONTROL arm: send the above verbatim, nothing else.
-TREATMENT arm: prepend SKILL.md's "Documentation lookup" section (precedence, the
-five triggers, the red flags) plus the `route.sh` line from Setup.
+TREATMENT arm: prepend the precedence, triggers and red flags from `references/docs-lookup.md` plus the `route.sh` line from `references/probe-setup.md`.

@@ -1,0 +1,61 @@
+[
+  {
+    "id": "memory-alert",
+    "environment": "A shared ClickHouse service runs on bare metal. An incident window and affected node are available.",
+    "prompt": "Yesterday a memory alarm fired and a reporting query failed. How would you distinguish the server getting killed from just the query hitting a limit?",
+    "primary": "clickhouse-debug",
+    "reference": "references/incident-branches.md"
+  },
+  {
+    "id": "recovered-replica",
+    "environment": "A distributed ClickHouse deployment uses Keeper. The read-only alert has already cleared.",
+    "prompt": "Three replicas briefly refused writes after a Keeper restart. The queue looks healthy now. What should we check to establish why they went read-only?",
+    "primary": "clickhouse-debug",
+    "reference": "references/keeper-state.md"
+  },
+  {
+    "id": "slow-shard",
+    "environment": "The affected ClickHouse fleet is identified. A latency alert fired yesterday and the load balancer distributed reads across several hosts.",
+    "prompt": "The p99 for our dashboard jumped while its median stayed flat. Which system-table readings can show whether a single shard accounted for the slow tail?",
+    "primary": "clickhouse-debug",
+    "reference": "references/query-state.md"
+  },
+  {
+    "id": "ingestion-backlog",
+    "environment": "A running ClickHouse ingest service is falling behind. The producer says its send rate stayed steady.",
+    "prompt": "Active parts and consumer lag both rose during the same hour. How do we tell whether inserts became smaller or background merges stopped keeping up?",
+    "primary": "clickhouse-debug",
+    "reference": "references/incident-branches.md"
+  },
+  {
+    "id": "error-mechanism",
+    "environment": "Full preflight completed. The affected release checkout, incident error message and telemetry are available.",
+    "prompt": "Two places in the ClickHouse source raise this error. How can we tell which throw site produced the exception during this outage?",
+    "primary": "clickhouse-debug",
+    "reference": "references/source-map.md"
+  },
+  {
+    "id": "schema-design",
+    "environment": "A team is designing a new service. It has no running cluster or incident.",
+    "prompt": "Review a proposed MergeTree primary key and partition key for a new multi-tenant events table. Which design rules should I apply?",
+    "primary": "clickhouse-best-practices"
+  },
+  {
+    "id": "local-parquet",
+    "environment": "A local Python notebook has two Parquet files and no database server.",
+    "prompt": "What is the shortest way to group my local Parquet files by tenant with embedded ClickHouse SQL from Python?",
+    "primary": "chdb-sql"
+  },
+  {
+    "id": "routine-inventory",
+    "environment": "A healthy ClickHouse instance has a read-only account. There are no alerts.",
+    "prompt": "Prepare the routine server health inventory for our weekly report. Include disk usage, object counts, and background pool utilization.",
+    "primary": "altinity-expert-clickhouse-overview"
+  },
+  {
+    "id": "no-skill",
+    "environment": "A colleague is editing an on-call handoff.",
+    "prompt": "Rewrite this sentence in the past tense: 'The engineer updates the handoff.'",
+    "primary": null
+  }
+]

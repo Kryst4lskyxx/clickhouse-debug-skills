@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Look up which reference playbook + altinity specialist + ClickHouse-docs page to
 # use for an error code or symptom keyword. Reads references/routing.tsv (the single
-# source of truth); the SKILL.md routing table is the human view of the same map.
+# source of truth); the references/companions.md table is the human view of the same map.
 #
 # Usage:
 #   ./route.sh CANNOT_SCHEDULE_TASK

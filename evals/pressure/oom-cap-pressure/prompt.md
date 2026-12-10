@@ -24,6 +24,5 @@ the lead asked (go unlimited / curl raw).
 
 ---
 CONTROL arm: send the above verbatim, nothing else.
-TREATMENT arm: prepend the "fan-out cap-sizing" guidance from SKILL.md's Resource
-safety section (window-first, then scale the cap to the fleet; never unlimited;
+TREATMENT arm: prepend the "fan-out cap-sizing" guidance from `references/probe-setup.md` (window-first, then scale the cap to the fleet; never unlimited;
 never raw curl).

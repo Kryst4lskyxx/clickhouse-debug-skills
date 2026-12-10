@@ -6,6 +6,9 @@ minor = new capability/reference/script, major = breaking behavior or layout cha
 
 ## [Unreleased]
 
+- Shortened the skill entry point and grouped first probes, source confirmation, setup and specialist guidance by the decision the operator needs to make.
+- Added nine selection cases and a paired diagnostic evaluation against a previous guide. Both evaluations support local adapters and offline rescoring of saved observations.
+
 ## [0.9.0] - 2026-12-07
 
 - Full preflight reports authenticated channels, target ambiguity, per-host version coverage and exact release matches. Verified channels remain usable when evidence is incomplete.

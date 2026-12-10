@@ -106,7 +106,7 @@ LIMIT 30
 
 This scans `query_log` on every node — classic fan-out. If it trips
 `Code: 158`, narrow the window and raise `CH_MAX_ROWS` for that one call (the
-fleet-aware recipe in `SKILL.md`). Nodes that cluster at a high p999 while their
+fleet-aware recipe in [probe setup](probe-setup.md)). Nodes that cluster at a high p999 while their
 p50 sits with the pack are the stragglers; confirm the media with
 `node_disk_info` model strings.
 
